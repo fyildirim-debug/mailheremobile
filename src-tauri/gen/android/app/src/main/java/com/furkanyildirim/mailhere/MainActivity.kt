@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.furkanyildirim.mailhere.plugin.AcilisTemasi
 import com.furkanyildirim.mailhere.plugin.ArkaPlan
 import com.furkanyildirim.mailhere.plugin.Yasam
 import com.furkanyildirim.mailhere.plugin.YazmaNiyeti
@@ -44,6 +45,9 @@ class MainActivity : TauriActivity() {
     }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // Pencere zemini uygulamada seçilen temanın zeminidir (tema dosyası yalnız
+    // telefonun gece kipini bilir): açılış ekranı solarken arkası parlamaz.
+    AcilisTemasi.zeminiUygula(this)
     Yasam.etkinlikVar = true
     // Yalnız soğuk açılışta: yeniden kurulan etkinlikte arayüz sinyali yeniden gelmez.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null) acilisiTut()

@@ -202,6 +202,13 @@ done
 # Ön plan hizmetinin kanalı en düşük önemle yeni kimlikte (durum çubuğunda
 # simge yok); kanal önemi sonradan değişmediği için eski kimlik silinir.
 grep -l -a -F 'arka-plan-sessiz' "$TMP"/dex/classes*.dex > /dev/null 2>&1 || sorun "dex'te arka plan kanalı arka-plan-sessiz yok"
+# Açılış teması (uygulamada seçilen tema / AMOLED siyah): tercih dosyasının adı
+# dex'te, dört açılış teması kaynak tablosunda (kaynak küçültme silmemiş olmalı).
+grep -l -a -F 'mailhere-gorunum' "$TMP"/dex/classes*.dex > /dev/null 2>&1 || sorun "dex'te açılış teması tercihi mailhere-gorunum yok"
+KAYNAKLAR="$("$AAPT2" dump resources "$APK")"
+for ad in AcilisAcik AcilisKoyu AcilisSiyah AcilisSistemSiyah; do
+  grep -q -F "style/Theme.Mailhere.$ad" <<< "$KAYNAKLAR" || sorun "kaynaklarda açılış teması Theme.Mailhere.$ad yok"
+done
 
 # 16 KB sayfa hizası (Android 15+): her LOAD bölütü en az 2**14 hizalı.
 unzip -q -o "$APK" 'lib/arm64-v8a/*.so' -d "$TMP"

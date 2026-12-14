@@ -32,6 +32,9 @@ class UriArgs {
 @InvokeArg
 class BarsArgs {
     var dark: Boolean = false
+
+    /** Açılış ekranı seçimi ([AcilisTemasi]); eski arayüzde yok. */
+    var acilis: String? = null
 }
 
 @InvokeArg
@@ -224,6 +227,8 @@ class MhPlugin(private val activity: Activity) : Plugin(activity) {
     /**
      * Koyu temada açık, açık temada koyu simgeler. Tema dosyası yalnız
      * telefonun gece kipini bilir; kullanıcı uygulamada başka tema seçebilir.
+     * Seçim verildiyse pencere zemini ve sonraki açılışların açılış ekranı da
+     * ona uyar ([AcilisTemasi]).
      */
     @Command
     fun systemBars(invoke: Invoke) {
@@ -232,6 +237,7 @@ class MhPlugin(private val activity: Activity) : Plugin(activity) {
             val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
             bars.isAppearanceLightStatusBars = !args.dark
             bars.isAppearanceLightNavigationBars = !args.dark
+            args.acilis?.let { AcilisTemasi.sec(activity, it) }
         }
         invoke.resolve()
     }

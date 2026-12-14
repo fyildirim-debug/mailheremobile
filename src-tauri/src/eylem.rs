@@ -80,13 +80,14 @@ pub enum Eylem {
     },
     /// Yazma ekranı: `mailto:` bağlantısı (`VIEW` / `SENDTO`) ya da "Yeni
     /// posta" kısayolu. `adres` niyetin `mailto:` adresi (kısayolda boş),
-    /// `alicilar` niyetin `EXTRA_EMAIL` eki; ikisi de güvenilmez girdidir
+    /// `ekler` niyetin ekleri (`EXTRA_EMAIL`, `EXTRA_CC`, `EXTRA_BCC`,
+    /// `EXTRA_SUBJECT`, `EXTRA_TEXT`); hepsi güvenilmez girdidir
     /// (`mailto.rs` doğrular), günlüğe yazılmaz.
     Yaz {
         #[serde(default)]
         adres: String,
-        #[serde(default)]
-        alicilar: Vec<String>,
+        #[serde(flatten)]
+        ekler: crate::mailto::Ekler,
     },
 }
 
@@ -138,8 +139,8 @@ impl Acilacak {
     fn of(e: &Eylem) -> Option<Self> {
         match e {
             Eylem::Ac { id } => Some(Acilacak::Posta(*id)),
-            Eylem::Yaz { adres, alicilar } => {
-                Some(Acilacak::Yazma(crate::mailto::on_bilgi(adres, alicilar)))
+            Eylem::Yaz { adres, ekler } => {
+                Some(Acilacak::Yazma(crate::mailto::on_bilgi(adres, ekler)))
             }
             _ => None,
         }
@@ -527,9 +528,9 @@ mod tests {
 
     #[test]
     fn yazma_istegi_kotlin_bicimini_okur() {
-        // `mailto:` bağlantısı: adres ve (varsa) EXTRA_EMAIL eki.
+        // `mailto:` bağlantısı: adres ve (varsa) niyetin ekleri.
         let e: Eylem = serde_json::from_str(
-            r#"{"tur":"yaz","adres":"mailto:ayse@ornek.com","alicilar":["ali@ornek.org"]}"#,
+            r#"{"tur":"yaz","adres":"mailto:ayse@ornek.com?subject=Selam","alicilar":["ali@ornek.org"],"bilgi":["can@ornek.net"],"gizli":["deniz@ornek.com"],"konu":"Ek konu","metin":"Ek metin"}"#,
         )
         .unwrap();
         assert_eq!(e.kind(), "yaz");
@@ -543,13 +544,18 @@ mod tests {
             p.to.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(),
             vec!["ayse@ornek.com", "ali@ornek.org"]
         );
+        assert_eq!(p.cc[0].email, "can@ornek.net");
+        assert_eq!(p.bcc[0].email, "deniz@ornek.com");
+        // Bağlantıdaki konu ekteki konudan önce gelir; gövde ekten alınır.
+        assert_eq!(p.subject.as_deref(), Some("Selam"));
+        assert_eq!(p.body.as_deref(), Some("Ek metin"));
         // "Yeni posta" kısayolu alan taşımaz: boş yazma ekranı.
         let e: Eylem = serde_json::from_str(r#"{"tur":"yaz"}"#).unwrap();
         assert_eq!(
             e,
             Eylem::Yaz {
                 adres: String::new(),
-                alicilar: Vec::new()
+                ekler: Default::default()
             }
         );
         let Some(Acilacak::Yazma(p)) = Acilacak::of(&e) else {
@@ -576,7 +582,7 @@ mod tests {
         assert!(!dispatch_global(Eylem::KodKopyalandi { id: 1 }));
         assert!(!dispatch_global(Eylem::Yaz {
             adres: "mailto:ayse@ornek.com".into(),
-            alicilar: Vec::new(),
+            ekler: Default::default(),
         }));
         assert!(bekleyenler().is_empty());
     }

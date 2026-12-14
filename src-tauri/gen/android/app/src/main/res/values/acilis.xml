@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Açılış ekranı ve pencere zemini, uygulamada seçilen temaya göre
+         (AcilisTemasi.kt, Theme.Mailhere.Acilis*). Gece kipine göre
+         DEĞİŞMEYEN sabit renkler: arayüzün ground jetonları
+         (app/src/styles/tokens.css): açık, koyu ve AMOLED siyah. -->
+    <color name="acilis_acik">#ECEEF2</color>
+    <color name="acilis_koyu">#0F1115</color>
+    <color name="acilis_siyah">#000000</color>
+    <!-- "Telefonu izle" + AMOLED siyah: gündüz açık zemin, gece tam siyah
+         (values-night/acilis.xml). -->
+    <color name="acilis_sistem_siyah">#ECEEF2</color>
+</resources>

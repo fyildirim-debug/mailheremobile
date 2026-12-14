@@ -9,6 +9,41 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
     </style>
 
+    <!-- Uygulamada seçilen temaya göre açılış ekranı (AcilisTemasi.kt;
+         Android 12+ SplashScreen.setSplashScreenTheme). Theme.Mailhere
+         telefonun gece kipini izler; bunlar zemini sabitler: açık, koyu,
+         AMOLED siyah ve "telefonu izle, koyuda siyah". İşaret ve öteki
+         öğeler Theme.Mailhere'den gelir. Renkler: values/acilis.xml. -->
+    <style name="Theme.Mailhere.AcilisAcik" parent="Theme.Mailhere">
+        <item name="android:windowBackground">@color/acilis_acik</item>
+        <item name="android:colorBackground">@color/acilis_acik</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/acilis_acik</item>
+    </style>
+
+    <style name="Theme.Mailhere.AcilisKoyu" parent="Theme.Mailhere">
+        <item name="android:windowBackground">@color/acilis_koyu</item>
+        <item name="android:colorBackground">@color/acilis_koyu</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/acilis_koyu</item>
+    </style>
+
+    <style name="Theme.Mailhere.AcilisSiyah" parent="Theme.Mailhere">
+        <item name="android:windowBackground">@color/acilis_siyah</item>
+        <item name="android:colorBackground">@color/acilis_siyah</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/acilis_siyah</item>
+    </style>
+
+    <style name="Theme.Mailhere.AcilisSistemSiyah" parent="Theme.Mailhere">
+        <item name="android:windowBackground">@color/acilis_sistem_siyah</item>
+        <item name="android:colorBackground">@color/acilis_sistem_siyah</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/acilis_sistem_siyah</item>
+    </style>
+
     <!-- QR tarayıcı: her temada koyu, tam ekran; sistem çubukları etkinlikte
          saydam yapılır (enableEdgeToEdge). Tek tanım yeter; gece dosyası
          yalnız Theme.Mailhere'yi değiştirir. -->

@@ -178,12 +178,7 @@ mod tests {
 
     #[test]
     fn yazma_olayi_rota_tasir() {
-        let prefill = ComposePrefill {
-            mode: mh_core::ComposeMode::Reply,
-            message_id: Some(7),
-            to: Vec::new(),
-            account_id: None,
-        };
+        let prefill = ComposePrefill::new(mh_core::ComposeMode::Reply, Some(7));
         let ev = NavigateEvent {
             route: compose_route(&prefill),
         };

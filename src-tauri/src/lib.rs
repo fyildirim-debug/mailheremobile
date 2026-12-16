@@ -27,6 +27,7 @@ pub mod keystore;
 pub mod kopru;
 pub mod mailto;
 pub mod notify;
+pub mod panik;
 pub mod platform;
 pub mod plugin;
 pub mod qr;
@@ -57,7 +58,8 @@ pub fn runtime() -> Option<&'static tokio::runtime::Runtime> {
             mh_app::logging::install_tls_provider();
             match tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
-                .thread_name("mailhere")
+                // Panik politikası iş parçacığını bu adla tanır (`panik.rs`).
+                .thread_name(panik::ORTAM)
                 .build()
             {
                 Ok(rt) => {
@@ -170,8 +172,15 @@ fn setup(app: &mut App, rt: tokio::runtime::Handle) -> Result<(), Box<dyn std::e
 }
 
 /// Günlük katmanı: Android'de logcat (etiket `Mailhere`), masaüstünde konsol.
-/// İkinci çağrı sessizce yok sayılır; hiçbir yol paniklemez.
+/// İkinci çağrı sessizce yok sayılır; hiçbir yol paniklemez. Panik kancası da
+/// burada, süreç başında ve günlükten sonra kurulur (`panik.rs`): ilk panik
+/// de yazılsın.
 pub fn init_logging() {
+    init_logging_layer();
+    panik::kur();
+}
+
+fn init_logging_layer() {
     #[cfg(target_os = "android")]
     {
         match tracing_android::layer("Mailhere") {

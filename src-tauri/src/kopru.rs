@@ -2,7 +2,8 @@
 //!
 //! Tauri'nin eklenti köprüsü (`run_mobile_plugin`) etkinlik ister; etkinlik
 //! yok edilmişken çağrılırsa `first_activity_id().expect(…)` ile panikler
-//! (sürüm profili `panic = "abort"`: süreç çöker). Çekirdeğin kendi
+//! (çalışma ortamının iş parçacığında iş düşer, ötekilerde süreç sonlanır:
+//! `panik.rs`). Çekirdeğin kendi
 //! başlattığı her iş — kasa okuma/yazma (her IMAP bağlantısı), yeni posta
 //! bildirimi, bildirimleri uzlaştırma, bildirim eylemlerinin sonucu — bu
 //! yüzden etkinlik olsa da olmasa da buradan geçer. Yalnız arayüzün

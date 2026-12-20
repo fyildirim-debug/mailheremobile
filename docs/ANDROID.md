@@ -139,7 +139,7 @@ Karar (v0.7): **uygulama kapanmaz, IDLE bağlı kalır, her yeni posta anında b
 
 ### Sunucu itmesi (Firebase)
 
-Ayrıntı: [`mailhere/docs/PUSH.md`](../mailhere/docs/PUSH.md). Desteklenen sağlayıcıda (şimdilik JMAP/Stalwart) posta sunucusu yeni postayı Mailhere bildirim aktarıcısına (`https://mailhere-push.arnexlab.com`), aktarıcı Firebase Cloud Messaging ile telefona haber verir; uygulama kapalı ve telefon uykudayken de saniyeler içinde bildirilir, kalıcı satır gerekmez.
+Ayrıntı: [`mailhere/docs/PUSH.md`](../mailhere/docs/PUSH.md). Desteklenen sağlayıcıda (JMAP/Stalwart; 0.13.3'ten beri Microsoft Graph ile Office 365 ve Outlook.com, uygulama kaydında `Mail.ReadBasic` izni ve aktarıcıda `MH_PROVIDERS` içinde `graph` varsa) posta sunucusu yeni postayı Mailhere bildirim aktarıcısına (`https://mailhere-push.arnexlab.com`), aktarıcı Firebase Cloud Messaging ile telefona haber verir; uygulama kapalı ve telefon uykudayken de saniyeler içinde bildirilir, kalıcı satır gerekmez.
 
 - `Itme.kt` › `Itme.kur` (`MailhereApp.onCreate`): Firebase istemci ayarı aktarıcıdan (`/v1/yapilandirma`) alınıp tercih dosyasında saklanır; google-services eklentisi ve gömülü anahtar yok. Kayıt jetonu kasaya `push-jeton` adıyla yazılır, jeton değişince çalışan çekirdeğe `{"t":"jeton"}` gider.
 - `ItmeServisi` (dışa kapalı, `MESSAGING_EVENT`): `degisti` → çekirdek açıksa `ArkaKopru.push` (Rust hesabı eşitler; işlemci 30 sn uyanık), değilse `ArkaPlanIsi.hemen` (Android 12+ hızlandırılmış iş: hizmet ya da tek seferlik eşitle-bildir). `dogrula` → çekirdek açıksa Rust kodu sunucuya verir, değilse kasaya `push-bekleyen` yazılır ve çekirdek açılınca uygulanır.

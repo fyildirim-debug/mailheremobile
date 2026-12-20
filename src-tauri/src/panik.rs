@@ -6,7 +6,8 @@
 //! ve Türkçe harf). Profil `unwind`e alındı; panik artık yalnız kendi işini
 //! düşürür. Ama her iş parçacığında değil:
 //!
-//! - **Çalışma ortamının iş parçacıkları** ([`ORTAM`]): tokio paniği yakalar,
+//! - **Çalışma ortamlarının iş parçacıkları** ([`ORTAM`] ve etkinliksiz
+//!   çekirdeğin [`mh_app::headless::RUNTIME_THREAD`]): tokio paniği yakalar,
 //!   görev `JoinError` ile biter. Ağır ve güvenilmez işler zaten
 //!   `spawn_blocking` içindedir ve bu hatayı `AppError`a çevirir (posta
 //!   "gösterilemedi" olur); depo kilidi zehirlenmeyi `into_inner` ile geçer.
@@ -36,10 +37,10 @@ pub enum Karar {
     Sonlandir,
 }
 
-/// İş parçacığının adına göre karar: yalnız çalışma ortamının iş
-/// parçacıklarındaki panik kurtarılabilir.
+/// İş parçacığının adına göre karar: yalnız çalışma ortamlarının (pencereli
+/// ve etkinliksiz çekirdek) iş parçacıklarındaki panik kurtarılabilir.
 pub fn karar(is_parcacigi: Option<&str>) -> Karar {
-    if is_parcacigi == Some(ORTAM) {
+    if matches!(is_parcacigi, Some(ad) if ad == ORTAM || ad == mh_app::headless::RUNTIME_THREAD) {
         Karar::Surdur
     } else {
         Karar::Sonlandir
@@ -114,6 +115,8 @@ mod tests {
     #[test]
     fn yalniz_calisma_ortaminin_is_parcacigi_kurtarilir() {
         assert_eq!(karar(Some(ORTAM)), Karar::Surdur);
+        // Etkinliksiz çekirdeğin çalışma ortamı (hizmet, açılış, yoklama işi).
+        assert_eq!(karar(Some(mh_app::headless::RUNTIME_THREAD)), Karar::Surdur);
         // Olay döngüsü, Android ana iş parçacığı, adsız JNI iş parçacığı.
         assert_eq!(karar(Some("main")), Karar::Sonlandir);
         assert_eq!(karar(Some("mailhere-baska")), Karar::Sonlandir);

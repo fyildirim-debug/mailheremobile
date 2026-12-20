@@ -233,6 +233,9 @@ object ArkaKopru {
      */
     @JvmStatic fun panoyaYaz(ctx: Context, metin: String): Boolean = Bildirimler.kodKopyala(ctx, metin)
 
+    /** Sunucu yeni veri haber verdi: eşitleme ve bildirim bitene dek işlemci uyanık ([ArkaPlan.uyanikTut]). */
+    @JvmStatic fun uyanikTut(ctx: Context) = ArkaPlan.uyanikTut(ctx)
+
     private fun metinler(a: JSONArray?): List<String> {
         if (a == null) return emptyList()
         return (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } }

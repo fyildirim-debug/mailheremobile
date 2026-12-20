@@ -64,6 +64,7 @@ pub const KOTLIN_YONTEMLER: &[(&str, &str)] = &[
         "panoyaYaz",
         "(Landroid/content/Context;Ljava/lang/String;)Z",
     ),
+    ("uyanikTut", "(Landroid/content/Context;)V"),
 ];
 
 /// Rust'ın dışa verdiği JNI giriş noktaları (Kotlin `external fun` adları).
@@ -254,13 +255,14 @@ mod android {
         crate::cekirdek::durum().kod()
     }
 
-    /// Çalışan çekirdeğe "şimdi eşitle" (uyanma alarmı, yoklama işi).
+    /// Çalışan çekirdeğin bağlantılarını yeniler ve eşitler (uyanma alarmı,
+    /// yoklama işi; `cekirdek::uyan`).
     #[no_mangle]
     pub extern "system" fn Java_com_furkanyildirim_mailhere_plugin_ArkaKopru_esitle(
         _env: JNIEnv,
         _sinif: JClass,
     ) -> jboolean {
-        if crate::cekirdek::sync_now() {
+        if crate::cekirdek::uyan() {
             JNI_TRUE
         } else {
             JNI_FALSE
@@ -610,6 +612,21 @@ pub fn kilitli_goster() -> Result<(), String> {
     #[cfg(target_os = "android")]
     {
         yalin("kilitliGoster")
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Err(yalniz_android())
+    }
+}
+
+/// Sunucu yeni veri haber verdi (IDLE, anlık akış): işlemci eşitleme ve
+/// bildirim bitene dek uyanık tutulur (`ArkaPlan.uyanikTut`; süreli kilit,
+/// kendiliğinden bırakılır). Ekran kapalıyken aksi hâlde işlemci iş
+/// bitmeden uykuya döner, bildirim sonraki uyanmaya kalır.
+pub fn uyanik_tut() -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        yalin("uyanikTut")
     }
     #[cfg(not(target_os = "android"))]
     {

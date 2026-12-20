@@ -18,7 +18,8 @@
 //!
 //! Kurallar: etkinliksiz çekirdek yalnız `Yok`tan açılır; Tauri her durumda
 //! önceliklidir (etkinliksizi durdurur, kuruluyorsa bitmesini bekler); Tauri
-//! açıkken etkinliksiz istek yalnız `sync_now` tetikler. Bildirim eylemleri
+//! açıkken etkinliksiz istek yalnız `uyan` (bağlantıları yenileyip eşitleme)
+//! tetikler. Bildirim eylemleri
 //! ve uyanma hangi çekirdek açıksa ona gider; hiçbiri yoksa `false` döner
 //! ve Kotlin eylemi kasada bekletir. Durum makinesi birim testlerle
 //! kanıtlanır (`Kapi` tür parametrelidir; testler `AppHandle` gerektirmez).
@@ -294,13 +295,30 @@ pub fn with_state<R>(f: impl FnOnce(&AppState) -> R) -> Option<R> {
     Some(f(&state))
 }
 
-/// Hangi çekirdek açıksa ona "şimdi eşitle"; çekirdek yoksa `false`.
-pub fn sync_now() -> bool {
+/// Arka plan uyanması (15 dk alarmı, yoklama işi): hangi çekirdek açıksa
+/// bağlantılarını baştan kurar ve eşitler; çekirdek yoksa `false`.
+///
+/// Yalnız "şimdi eşitle" yetmez: telefon uyurken bağlantılar sessizce
+/// kopar (ağ geçidi zaman aşımı, ağ değişimi) ve tokio zamanlayıcıları
+/// (IDLE yenileme, yoklama) uykuda ilerlemez. Kopuk bağlantıda eşitleme
+/// isteği uyanıklık süresi içinde bitmez, yeni posta uygulama açılana dek
+/// gelmez. Yeniden kurma sık çağrılarda yalnız eşitlemeye düşer
+/// (`mh_app::wake::reconnect`).
+pub fn uyan() -> bool {
     with_state(|state| {
-        state.sync.sync_now();
-        state.jmap.sync_now();
+        if let Err(e) = mh_app::wake::reconnect(state, "arka plan uyanması") {
+            tracing::warn!(error = %e.message, "arka plan uyanmasında bağlantılar yenilenemedi");
+        }
     })
     .is_some()
+}
+
+/// IDLE ya da anlık akış "yeni veri" dedi: işlemci eşitleme ve bildirim
+/// bitene dek uyanık tutulur (Kotlin `ArkaPlan.uyanikTut`).
+pub fn uyanik_tut() {
+    if let Err(e) = crate::kopru::uyanik_tut() {
+        tracing::debug!(error = %e, "uyanıklık kilidi alınamadı");
+    }
 }
 
 /// Sunucu itmesi iletisini çalışan çekirdeğe verir (eşitleme ya da abonelik
@@ -350,6 +368,10 @@ impl HeadlessShell for AndroidKabuk {
     fn copy_text(&self, text: &str) -> bool {
         crate::kopru::panoya_yaz(text).unwrap_or(false)
     }
+
+    fn keep_awake(&self) {
+        uyanik_tut();
+    }
 }
 
 fn ac() -> Result<Arc<Headless>, Baslatma> {
@@ -395,7 +417,7 @@ pub fn basliksiz_baslat() -> Baslatma {
     }
     match KAPI.basliksiz_ac(ac) {
         Ok(None) => {
-            sync_now();
+            uyan();
             Baslatma::Zaten
         }
         Ok(Some(h)) => {
@@ -631,7 +653,7 @@ mod tests {
         assert_eq!(basliksiz_baslat(), Baslatma::KopruYok);
         assert_eq!(tek_sefer(Duration::from_secs(1)), Baslatma::KopruYok);
         assert!(!basliksiz_durdur());
-        assert!(!sync_now());
+        assert!(!uyan());
         assert_eq!(durum(), Durum::Yok);
     }
 }

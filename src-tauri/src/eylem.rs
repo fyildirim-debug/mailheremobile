@@ -341,11 +341,12 @@ async fn run(app: &AppHandle, e: Eylem) {
             geri_al(id, blocking(move || outbox.cancel(&kuyruk)).await).await;
         }
         Eylem::Uyan => {
-            // Uykuda yarı ölü kalmış bağlantılar bir eşitlemeyle sınanır;
-            // kopmuşsa motor yeniden bağlanır, yeni posta bildirilir.
+            // Uykuda yarı ölü kalmış bağlantılar baştan kurulur ve eşitlenir
+            // (`cekirdek::uyan`).
             if let Some(state) = app.try_state::<mh_app::AppState>() {
-                state.sync.sync_now();
-                state.jmap.sync_now();
+                if let Err(e) = mh_app::wake::reconnect(&state, "uyanma eylemi") {
+                    tracing::warn!(error = %e.message, "uyanmada bağlantılar yenilenemedi");
+                }
             }
         }
         Eylem::KodKopyalandi { id } => {
@@ -388,7 +389,11 @@ async fn run_basliksiz(h: Arc<Headless>, e: Eylem) {
             let outbox = h.state().outbox.clone();
             geri_al(id, blocking(move || outbox.cancel(&kuyruk)).await).await;
         }
-        Eylem::Uyan => h.sync_now(),
+        Eylem::Uyan => {
+            if let Err(e) = mh_app::wake::reconnect(h.state(), "uyanma eylemi") {
+                tracing::warn!(error = %e.message, "uyanmada bağlantılar yenilenemedi");
+            }
+        }
         Eylem::KodKopyalandi { id } => {
             let h2 = h.clone();
             let res = blocking(move || {

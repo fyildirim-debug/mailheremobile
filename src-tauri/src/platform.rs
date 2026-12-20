@@ -49,6 +49,12 @@ impl Platform for AndroidPlatform {
         crate::notify::reconcile_soon();
     }
 
+    /// IDLE ya da anlık akış "yeni veri" dedi: işlemci eşitleme ve bildirim
+    /// bitene dek uyanık (`kopru::uyanik_tut`).
+    fn keep_awake(&self, _app: &AppHandle) {
+        crate::cekirdek::uyanik_tut();
+    }
+
     /// Kart penceresi yok; sessize alma bildirim kararında uygulanır.
     fn muted(&self, _app: &AppHandle) {}
 

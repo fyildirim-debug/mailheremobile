@@ -35,8 +35,13 @@ import androidx.core.content.ContextCompat
  *   aynı bildirimler, aynı düğmeler; pencere yok. Etkinlik gelince Rust
  *   onu kapatıp pencereli çekirdeği açar (süreç başına tek çekirdek).
  * - 15 dakikada bir Doze'da da çalışan kesin olmayan alarm ([ArkaPlan.uyan]):
- *   çekirdek bağlantıları bir eşitlemeyle sınar (yarı ölü TCP, NAT zaman
- *   aşımı); yayın 8 sn, işlemci eşitleme için en çok 30 sn uyanık tutulur.
+ *   çekirdek bağlantıları baştan kurar ve eşitler (yarı ölü TCP, NAT zaman
+ *   aşımı; uykuda tokio zamanlayıcıları ilerlemez); yayın 8 sn, işlemci
+ *   bunun için en çok 60 sn uyanık tutulur.
+ * - IDLE ya da anlık akış yeni veri haber verince işlemci eşitleme ve
+ *   bildirim bitene dek uyanık tutulur ([ArkaPlan.uyanikTut]).
+ *   Microsoft 365 ve Gmail gibi sunucu itmesi olmayan hesaplarda ekran
+ *   kapalıyken bildirimin tek yolu budur.
  *
  * Tür `specialUse` (Android 14+): `dataSync` Android 15'te 24 saatte 6 saatle
  * sınırlıdır ve açılıştan başlatılamaz; sürekli posta bağlantısına uymaz.
@@ -125,7 +130,10 @@ object ArkaPlan {
     private const val ACILIS = "acilis"
     private const val ARALIK = 15 * 60 * 1000L
     private const val UYANIK = 8_000L
-    private const val ESITLEME_UYANIK = 30_000L
+    /** Alarmda bağlantılar baştan kurulur (TLS, gerekirse OAuth yenileme, eşitleme). */
+    private const val ESITLEME_UYANIK = 60_000L
+    /** IDLE ya da anlık akış "yeni veri" dedikten sonra eşitleme ve bildirim için. */
+    private const val POSTA_UYANIK = 60_000L
     private const val TAG = "Mailhere"
 
     /** Hizmet niyeti eki: başlatılamazsa yedek yoklama bildirimi gösterilsin. */
@@ -218,8 +226,30 @@ object ArkaPlan {
         ctx.getSystemService(AlarmManager::class.java)?.cancel(uyanNiyeti(ctx))
     }
 
+    @Volatile private var postaKilidi: PowerManager.WakeLock? = null
+
     /**
-     * Alarm geldi: çekirdek çalışıyorsa bağlantıları sınaması istenir ve
+     * Sunucu yeni veri haber verdi (IMAP IDLE, JMAP anlık akış; Rust
+     * `keep_awake`): gelen paket işlemciyi bir anlığına uyandırır ama eşitleme
+     * (posta indirme, bildirim) birkaç saniye sürer ve ekran kapalıyken işlemci
+     * bu arada yeniden uyur; bildirim sonraki alarma kalırdı. Süreli kilit
+     * ([POSTA_UYANIK]); sayaçsızdır: art arda gelen haberler süreyi yeniler,
+     * kendiliğinden bırakılır.
+     */
+    fun uyanikTut(ctx: Context) {
+        val kilit = postaKilidi ?: synchronized(this) {
+            postaKilidi ?: ctx.applicationContext.getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mailhere:posta")
+                ?.also {
+                    it.setReferenceCounted(false)
+                    postaKilidi = it
+                }
+        } ?: return
+        kilit.acquire(POSTA_UYANIK)
+    }
+
+    /**
+     * Alarm geldi: çekirdek çalışıyorsa bağlantıları baştan kurup eşitlemesi istenir ve
      * yayın kilidi kısa süre tutulur (cihaz eşitleme bitmeden uyumasın);
      * sonraki alarm kurulur. Çekirdek yoksa zincir biter; yoklama işi
      * yedektir.
@@ -231,7 +261,7 @@ object ArkaPlan {
         }
         alarmKur(ctx)
         // Yayın en çok ~10 sn tutulabilir; eşitleme (bağlantı yenileme, yeni
-        // posta, bildirim) için işlemci ayrıca en çok 30 sn uyanık kalır.
+        // posta, bildirim) için işlemci ayrıca en çok 60 sn uyanık kalır.
         ctx.getSystemService(PowerManager::class.java)
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mailhere:uyan")
             ?.acquire(ESITLEME_UYANIK)

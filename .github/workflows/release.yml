@@ -100,8 +100,7 @@ jobs:
             echo "keyPassword=${ANDROID_KEY_PASSWORD}"
           } > src-tauri/gen/android/keystore.properties
       - name: Paketle
-        # OAuth istemci kimlikleri derlemeye gömülür. Tanımsız ya da boşsa
-        # derleme yine geçer; Microsoft girişi için yapılandırma uyarısı gösterilir.
+        # Microsoft değişkeni boşsa ortak çekirdekteki genel istemci kimliği kullanılır.
         env:
           MAILHERE_GOOGLE_CLIENT_ID: ${{ secrets.MAILHERE_GOOGLE_CLIENT_ID }}
           MAILHERE_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILHERE_GOOGLE_CLIENT_SECRET }}
